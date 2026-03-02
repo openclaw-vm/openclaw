@@ -49,6 +49,7 @@ import {
   resolveTelegramForumThreadId,
   resolveTelegramGroupAllowFromContext,
 } from "./bot/helpers.js";
+import { getCachedSticker } from "./sticker-cache.js";
 import type { TelegramContext } from "./bot/types.js";
 import { enforceTelegramDmAccess } from "./dm-access.js";
 import {
@@ -994,7 +995,11 @@ export const registerTelegramHandlers = ({
     if (msg.sticker && !media && !hasText) {
       const emojiHint = msg.sticker.emoji ? ` emoji=${msg.sticker.emoji}` : "";
       const setHint = msg.sticker.set_name ? ` set=${msg.sticker.set_name}` : "";
-      const stickerHint = `<media:sticker>${emojiHint}${setHint}`;
+      const cached = msg.sticker.file_unique_id
+        ? getCachedSticker(msg.sticker.file_unique_id)
+        : null;
+      const cachedHint = cached?.description ? ` desc=${JSON.stringify(cached.description)}` : "";
+      const stickerHint = `<media:sticker>${emojiHint}${setHint}${cachedHint}`;
       effectiveMsg = {
         ...msg,
         text: stickerHint,
