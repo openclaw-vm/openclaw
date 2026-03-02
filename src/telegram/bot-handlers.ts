@@ -986,12 +986,20 @@ export const registerTelegramHandlers = ({
       return;
     }
 
-    // Skip sticker-only messages where the sticker was skipped (animated/video)
-    // These have no media and no text content to process.
+    // For unsupported sticker media (animated/video), keep the conversation flowing by
+    // synthesizing a lightweight text fallback instead of dropping the message.
+    // This enables sticker-only messages to trigger replies like normal text.
+    let effectiveMsg = msg;
     const hasText = Boolean((msg.text ?? msg.caption ?? "").trim());
     if (msg.sticker && !media && !hasText) {
-      logVerbose("telegram: skipping sticker-only message (unsupported sticker type)");
-      return;
+      const emojiHint = msg.sticker.emoji ? ` emoji=${msg.sticker.emoji}` : "";
+      const setHint = msg.sticker.set_name ? ` set=${msg.sticker.set_name}` : "";
+      const stickerHint = `<media:sticker>${emojiHint}${setHint}`;
+      effectiveMsg = {
+        ...msg,
+        text: stickerHint,
+      } as Message;
+      logVerbose("telegram: using sticker text fallback for unsupported sticker media");
     }
 
     const allMedia = media
@@ -1013,7 +1021,7 @@ export const registerTelegramHandlers = ({
       : null;
     await inboundDebouncer.enqueue({
       ctx,
-      msg,
+      msg: effectiveMsg,
       allMedia,
       storeAllowFrom,
       debounceKey,
