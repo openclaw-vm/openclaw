@@ -41,6 +41,13 @@ function isRetryableGetFileError(err: unknown): boolean {
   return true;
 }
 
+function buildStickerPlaceholder(emoji?: string, setName?: string): string {
+  const parts: string[] = ["<media:sticker>"];
+  if (emoji) parts.push(`emoji=${emoji}`);
+  if (setName) parts.push(`set=${setName}`);
+  return parts.join(" ");
+}
+
 export async function resolveMedia(
   ctx: TelegramContext,
   maxBytes: number,
@@ -110,7 +117,7 @@ export async function resolveMedia(
         return {
           path: saved.path,
           contentType: saved.contentType,
-          placeholder: "<media:sticker>",
+          placeholder: buildStickerPlaceholder(emoji, setName),
           stickerMetadata: {
             emoji,
             setName,
@@ -125,7 +132,7 @@ export async function resolveMedia(
       return {
         path: saved.path,
         contentType: saved.contentType,
-        placeholder: "<media:sticker>",
+        placeholder: buildStickerPlaceholder(sticker.emoji ?? undefined, sticker.set_name ?? undefined),
         stickerMetadata: {
           emoji: sticker.emoji ?? undefined,
           setName: sticker.set_name ?? undefined,
